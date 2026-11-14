@@ -1,210 +1,209 @@
 package com.trafficflow.ui;
 
-import com.trafficflow.model.Direction;
+import com.trafficflow.app.TrafficSystemController;
+import com.trafficflow.model.EmergencyStatus;
 import com.trafficflow.model.SignalColor;
-import com.trafficflow.model.SimulationSnapshot;
 import com.trafficflow.model.TrafficPhase;
+import com.trafficflow.model.TrafficSnapshot;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
 /**
- * Main application layout container.
- * Composes:
- *  - Top Header: Clean, professional branding bar with live controller and phase badges.
- *  - Center: The scalable 2D top-down IntersectionView.
- *  - Bottom Panel: Placeholder layout reserved for future simulation controls, scenario selectors, and metrics.
+ * Professional traffic-management layout:
+ *  - Header with branding, operating mode, run status, active phase and emergency state.
+ *  - Central intersection visualisation.
+ *  - Tabbed analytics and operator panels on the right.
+ *  - Bottom control bar.
+ *
+ * The view only renders immutable snapshots and forwards user intent to the
+ * application controller through the child panels.
  */
 public class MainView extends BorderPane {
 
+    private final TrafficSystemController controller;
     private final IntersectionView intersectionView;
-    private final Label phaseBadge;
-    private final Circle phaseIndicator;
-    private final Label controllerBadge;
+    private final AnalyticsPanel analyticsPanel;
+    private final OperatorPanel operatorPanel;
+    private final ComparisonPanel comparisonPanel;
+    private final ControlPanel controlPanel;
 
-    private final Label activeVehiclesLabel;
-    private final Label processedVehiclesLabel;
-    private final Label totalQueueLabel;
+    private final Label modePill = new Label("ADAPTIVE");
+    private final Label statusPill = new Label("READY");
+    private final Label phasePill = new Label("ALL RED");
+    private final Label emergencyPill = new Label("EMERGENCY PRIORITY");
+    private final Circle phaseDot = new Circle(5.0, Color.web(UiTheme.GREEN));
 
-    public MainView() {
-        setStyle("-fx-background-color: #121316;");
+    public MainView(TrafficSystemController controller) {
+        this.controller = controller;
+        setStyle("-fx-background-color: " + UiTheme.BG + ";");
 
-        // Center: Intersection Visualization
         this.intersectionView = new IntersectionView();
-        setCenter(intersectionView);
+        this.analyticsPanel = new AnalyticsPanel();
+        this.operatorPanel = new OperatorPanel(controller);
+        this.comparisonPanel = new ComparisonPanel(controller);
+        this.controlPanel = new ControlPanel(controller);
 
-        // Top: Header Bar
-        this.phaseIndicator = new Circle(5.0, Color.web("#34c759"));
-        this.phaseBadge = new Label("NORTH-SOUTH GREEN");
-        this.controllerBadge = new Label("Adaptive Controller");
-        setTop(createHeader());
+        setTop(buildHeader());
+        setCenter(buildCenter());
+        setBottom(controlPanel);
 
-        // Bottom: Status & Future Controls Panel
-        this.activeVehiclesLabel = new Label("0");
-        this.processedVehiclesLabel = new Label("0");
-        this.totalQueueLabel = new Label("0");
-        setBottom(createBottomPanel());
+        update(controller.createSnapshot());
     }
 
-    private HBox createHeader() {
-        HBox header = new HBox(16);
+    private HBox buildHeader() {
+        HBox header = new HBox(12);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(12, 24, 12, 24));
-        header.setStyle("-fx-background-color: #17181c; " +
-                "-fx-border-color: transparent transparent #262930 transparent; " +
-                "-fx-border-width: 1.5;");
+        header.setPadding(new Insets(12, 20, 12, 20));
+        header.setStyle("-fx-background-color: " + UiTheme.PANEL + "; "
+                + "-fx-border-color: transparent transparent " + UiTheme.BORDER + " transparent; "
+                + "-fx-border-width: 1;");
 
-        // App Branding
-        VBox titleBox = new VBox(2);
+        VBox brand = new VBox(2);
         Label title = new Label("TrafficFlow");
-        title.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 19px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-text-fill: #ffffff;");
-
-        Label subtitle = new Label("Adaptive Traffic Signal Optimization & Simulation System");
-        subtitle.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 11px; " +
-                "-fx-text-fill: #8b92a0;");
-        titleBox.getChildren().addAll(title, subtitle);
+        title.setStyle(UiTheme.title("21px", UiTheme.TEXT));
+        Label subtitle = new Label("Intelligent Traffic Management System");
+        subtitle.setStyle(UiTheme.text("11px", UiTheme.MUTED));
+        brand.getChildren().addAll(title, subtitle);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        // Phase Status Pill
-        HBox phasePill = new HBox(8);
-        phasePill.setAlignment(Pos.CENTER);
-        phasePill.setPadding(new Insets(6, 14, 6, 12));
-        phasePill.setStyle("-fx-background-color: #20232a; " +
-                "-fx-background-radius: 16; " +
-                "-fx-border-color: #313540; " +
-                "-fx-border-radius: 16; " +
-                "-fx-border-width: 1;");
+        modePill.setStyle(UiTheme.pill(UiTheme.ACCENT));
+        statusPill.setStyle(UiTheme.pill(UiTheme.GREEN));
 
-        phaseBadge.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 11px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-text-fill: #dcdfe6;");
-        phasePill.getChildren().addAll(phaseIndicator, phaseBadge);
+        HBox phasePillBox = new HBox(7, phaseDot, phasePill);
+        phasePillBox.setAlignment(Pos.CENTER);
+        phasePillBox.setStyle("-fx-background-color: " + UiTheme.PANEL_RAISED + "; "
+                + "-fx-background-radius: 14; "
+                + "-fx-border-color: " + UiTheme.BORDER + "; "
+                + "-fx-border-radius: 14; "
+                + "-fx-border-width: 1; "
+                + "-fx-padding: 5 12 5 10;");
+        phasePill.setStyle(UiTheme.title("11px", UiTheme.TEXT));
 
-        // Controller Status Pill
-        HBox controllerPill = new HBox(6);
-        controllerPill.setAlignment(Pos.CENTER);
-        controllerPill.setPadding(new Insets(6, 14, 6, 14));
-        controllerPill.setStyle("-fx-background-color: #1d2636; " +
-                "-fx-background-radius: 16; " +
-                "-fx-border-color: #2b3a55; " +
-                "-fx-border-radius: 16; " +
-                "-fx-border-width: 1;");
+        emergencyPill.setStyle(UiTheme.pill(UiTheme.RED));
+        emergencyPill.setVisible(false);
+        emergencyPill.setManaged(false);
 
-        controllerBadge.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 11px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-text-fill: #61afef;");
-        controllerPill.getChildren().add(controllerBadge);
-
-        header.getChildren().addAll(titleBox, spacer, phasePill, controllerPill);
+        header.getChildren().addAll(brand, spacer, modePill, statusPill, phasePillBox, emergencyPill);
         return header;
     }
 
-    private HBox createBottomPanel() {
-        HBox panel = new HBox(20);
-        panel.setAlignment(Pos.CENTER_LEFT);
-        panel.setPadding(new Insets(12, 24, 12, 24));
-        panel.setStyle("-fx-background-color: #17181c; " +
-                "-fx-border-color: #262930 transparent transparent transparent; " +
-                "-fx-border-width: 1.5;");
+    private SplitPane buildCenter() {
+        StackPane intersectionContainer = new StackPane(intersectionView);
+        intersectionContainer.setStyle("-fx-background-color: " + UiTheme.BG + ";");
+        SplitPane.setResizableWithParent(intersectionContainer, true);
 
-        // KPI Status Cards
-        HBox kpiContainer = new HBox(12);
-        kpiContainer.setAlignment(Pos.CENTER_LEFT);
-        kpiContainer.getChildren().addAll(
-                createMiniKpi("Total Queue", totalQueueLabel, "#e5c07b"),
-                createMiniKpi("Active Cars", activeVehiclesLabel, "#98c379"),
-                createMiniKpi("Processed", processedVehiclesLabel, "#61afef")
-        );
+        Tab analyticsTab = new Tab("Analytics", analyticsPanel);
+        analyticsTab.setClosable(false);
+        Tab operatorTab = new Tab("Operator", operatorPanel);
+        operatorTab.setClosable(false);
+        Tab comparisonTab = new Tab("Comparison", comparisonPanel);
+        comparisonTab.setClosable(false);
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        TabPane sideTabs = new TabPane(analyticsTab, operatorTab, comparisonTab);
+        sideTabs.setPrefWidth(460);
+        sideTabs.setMinWidth(400);
+        sideTabs.setStyle("-fx-background-color: " + UiTheme.BG + "; "
+                + "-fx-tab-min-height: 30; "
+                + "-fx-tab-max-height: 30;");
 
-        // Reserved panel indicator for Step 2
-        Label placeholderLabel = new Label("Simulation Controls & Telemetry Dashboard [Reserved for Next Steps]");
-        placeholderLabel.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 11px; " +
-                "-fx-text-fill: #636d80; " +
-                "-fx-background-color: #1f2229; " +
-                "-fx-background-radius: 6; " +
-                "-fx-padding: 6 12 6 12;");
-
-        panel.getChildren().addAll(kpiContainer, spacer, placeholderLabel);
-        return panel;
-    }
-
-    private HBox createMiniKpi(String title, Label valueLabel, String valueColor) {
-        HBox card = new HBox(8);
-        card.setAlignment(Pos.CENTER);
-        card.setPadding(new Insets(4, 12, 4, 12));
-        card.setStyle("-fx-background-color: #20232a; " +
-                "-fx-background-radius: 6; " +
-                "-fx-border-color: #2f3440; " +
-                "-fx-border-radius: 6; " +
-                "-fx-border-width: 1;");
-
-        Label titleLabel = new Label(title + ":");
-        titleLabel.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 11px; " +
-                "-fx-text-fill: #8b92a0;");
-
-        valueLabel.setStyle("-fx-font-family: 'Segoe UI', sans-serif; " +
-                "-fx-font-size: 11px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-text-fill: " + valueColor + ";");
-
-        card.getChildren().addAll(titleLabel, valueLabel);
-        return card;
+        SplitPane split = new SplitPane(intersectionContainer, sideTabs);
+        split.setOrientation(Orientation.HORIZONTAL);
+        split.setDividerPositions(0.68);
+        split.setStyle("-fx-background-color: " + UiTheme.BG + ";");
+        return split;
     }
 
     /**
-     * Updates visual components with state from a SimulationSnapshot.
-     *
-     * @param snapshot immutable simulation snapshot
+     * Updates every component from an immutable traffic snapshot.
      */
-    public void updateSnapshot(SimulationSnapshot snapshot) {
+    public void update(TrafficSnapshot snapshot) {
         if (snapshot == null) {
             return;
         }
-
-        // Update central canvas
         intersectionView.updateSnapshot(snapshot);
+        analyticsPanel.update(snapshot);
+        operatorPanel.update(snapshot);
+        comparisonPanel.update(snapshot);
+        controlPanel.update(snapshot);
 
-        // Update header badges
-        TrafficPhase phase = snapshot.currentPhase();
-        phaseBadge.setText(phase.name().replace('_', ' '));
-        if (phase.isGreen()) {
-            phaseIndicator.setFill(Color.web("#34c759"));
-        } else if (phase.isYellow()) {
-            phaseIndicator.setFill(Color.web("#ffcc00"));
+        modePill.setText(snapshot.operatingMode().toUpperCase());
+        modePill.setStyle(UiTheme.pill(modeColor(snapshot.operatingMode())));
+
+        statusPill.setText(currentStatusText());
+        statusPill.setStyle(UiTheme.pill(currentStatusColor()));
+
+        TrafficPhase phase = snapshot.simulation().currentPhase();
+        phasePill.setText(phase.name().replace('_', ' '));
+        phaseDot.setFill(colorForPhase(phase));
+
+        EmergencyStatus emergency = snapshot.emergencyStatus();
+        if (emergency.active()) {
+            emergencyPill.setText(emergency.label());
+            emergencyPill.setVisible(true);
+            emergencyPill.setManaged(true);
         } else {
-            phaseIndicator.setFill(Color.web("#ff3b30"));
+            emergencyPill.setVisible(false);
+            emergencyPill.setManaged(false);
         }
+    }
 
-        controllerBadge.setText(snapshot.controllerName());
-
-        // Update bottom mini KPIs
-        int totalQueue = 0;
-        for (int q : snapshot.queueLengths().values()) {
-            totalQueue += q;
+    private String currentStatusText() {
+        if (controller.isCompleted()) {
+            return "COMPLETED";
         }
-        totalQueueLabel.setText(String.valueOf(totalQueue));
-        activeVehiclesLabel.setText(String.valueOf(snapshot.totalVehiclesActive()));
-        processedVehiclesLabel.setText(String.valueOf(snapshot.totalVehiclesProcessed()));
+        if (controller.isRunning()) {
+            return "RUNNING";
+        }
+        if (controller.isPaused()) {
+            return "PAUSED";
+        }
+        return "READY";
+    }
+
+    private String currentStatusColor() {
+        if (controller.isCompleted()) {
+            return UiTheme.PURPLE;
+        }
+        if (controller.isRunning()) {
+            return UiTheme.GREEN;
+        }
+        if (controller.isPaused()) {
+            return UiTheme.YELLOW;
+        }
+        return UiTheme.ACCENT;
+    }
+
+    private static String modeColor(String mode) {
+        return switch (mode) {
+            case "MANUAL" -> UiTheme.YELLOW;
+            case "FIXED_TIME" -> UiTheme.PURPLE;
+            default -> UiTheme.ACCENT;
+        };
+    }
+
+    private static Color colorForPhase(TrafficPhase phase) {
+        if (phase.isGreen()) {
+            return Color.web(UiTheme.GREEN);
+        }
+        if (phase.isYellow()) {
+            return Color.web(UiTheme.YELLOW);
+        }
+        return Color.web(UiTheme.RED);
     }
 
     public IntersectionView getIntersectionView() {

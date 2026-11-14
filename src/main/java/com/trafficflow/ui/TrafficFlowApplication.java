@@ -1,44 +1,39 @@
 package com.trafficflow.ui;
 
+import com.trafficflow.app.TrafficSystemController;
 import com.trafficflow.config.ScenarioPreset;
 import com.trafficflow.config.SimulationConfig;
-import com.trafficflow.controller.AdaptiveController;
-import com.trafficflow.engine.SimulationEngine;
-import com.trafficflow.model.SimulationSnapshot;
-import javafx.application.Application;
+import com.trafficflow.config.TrafficScenario;
 import javafx.animation.AnimationTimer;
+import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
  * Main JavaFX application entry point for TrafficFlow.
- * Initializes the top-level window, establishes the default simulation engine,
- * and renders the initial static intersection visualization.
+ *
+ * <p>Builds the application controller (which owns the engine, signal management
+ * service and scenario manager), the control-centre layout, and drives the
+ * simulation from JavaFX's frame loop. The engine keeps its own fixed-step
+ * accumulator, so rendering frame-rate never affects determinism.</p>
  */
 public class TrafficFlowApplication extends Application {
 
-    private static final double DEFAULT_WIDTH = 1024;
-    private static final double DEFAULT_HEIGHT = 768;
-    private static final double MIN_WIDTH = 750;
-    private static final double MIN_HEIGHT = 600;
+    private static final double DEFAULT_WIDTH = 1440;
+    private static final double DEFAULT_HEIGHT = 900;
+    private static final double MIN_WIDTH = 1180;
+    private static final double MIN_HEIGHT = 760;
 
     @Override
     public void start(Stage primaryStage) {
-        // Instantiate the initial domain simulation configuration and engine
-        SimulationConfig config = ScenarioPreset.BALANCED_TRAFFIC.toConfig();
-        AdaptiveController controller = new AdaptiveController();
-        SimulationEngine engine = new SimulationEngine(config, controller);
+        ScenarioPreset preset = ScenarioPreset.NORMAL_TRAFFIC;
+        SimulationConfig config = preset.toConfig();
+        TrafficScenario scenario = TrafficScenario.fromPreset(preset);
 
-        // Capture initial static snapshot
-        SimulationSnapshot initialSnapshot = engine.createSnapshot();
+        TrafficSystemController controller = new TrafficSystemController(config, scenario);
+        MainView mainView = new MainView(controller);
+        mainView.update(controller.createSnapshot());
 
-        // Create main layout view and bind snapshot
-        MainView mainView = new MainView();
-        mainView.updateSnapshot(initialSnapshot);
-
-        // Start the engine and drive it from JavaFX's frame loop. The engine
-        // retains its own fixed-step accumulator for deterministic updates.
-        engine.start();
         AnimationTimer animationTimer = new AnimationTimer() {
             private long previousFrameNanos = -1L;
 
@@ -46,6 +41,7 @@ public class TrafficFlowApplication extends Application {
             public void handle(long now) {
                 if (previousFrameNanos < 0L) {
                     previousFrameNanos = now;
+                    mainView.update(controller.createSnapshot());
                     return;
                 }
 
@@ -54,19 +50,13 @@ public class TrafficFlowApplication extends Application {
 
                 // Avoid a large catch-up jump after a stalled or resized window.
                 elapsedSeconds = Math.min(elapsedSeconds, 0.10);
-                engine.update(elapsedSeconds);
-                var snapshot = engine.createSnapshot();
-                mainView.updateSnapshot(snapshot);
-
-                if (snapshot.isCompleted()) {
-                    stop();
-                }
+                controller.update(elapsedSeconds);
+                mainView.update(controller.createSnapshot());
             }
         };
 
-        // Configure Scene and Stage
         Scene scene = new Scene(mainView, DEFAULT_WIDTH, DEFAULT_HEIGHT);
-        primaryStage.setTitle("TrafficFlow – Adaptive Traffic Signal Optimization and Simulation System");
+        primaryStage.setTitle("TrafficFlow – Intelligent Traffic Management System");
         primaryStage.setMinWidth(MIN_WIDTH);
         primaryStage.setMinHeight(MIN_HEIGHT);
         primaryStage.setScene(scene);

@@ -14,10 +14,26 @@ public record VehicleSnapshot(
         double length,
         double waitTime,
         boolean isStopped,
-        boolean passedStopLine
+        boolean passedStopLine,
+        EmergencyVehicleType emergencyType
 ) {
     public VehicleSnapshot {
         Objects.requireNonNull(origin, "Origin direction cannot be null");
+    }
+
+    /**
+     * Backward-compatible constructor for ordinary vehicles.
+     */
+    public VehicleSnapshot(int id, Direction origin, double position, double speed,
+                           double length, double waitTime, boolean isStopped, boolean passedStopLine) {
+        this(id, origin, position, speed, length, waitTime, isStopped, passedStopLine, null);
+    }
+
+    /**
+     * @return true if this snapshot represents an emergency vehicle
+     */
+    public boolean isEmergency() {
+        return emergencyType != null;
     }
 
     /**
@@ -36,7 +52,8 @@ public record VehicleSnapshot(
                 vehicle.getLength(),
                 vehicle.getWaitTime(),
                 vehicle.isStopped(),
-                vehicle.hasPassedStopLine()
+                vehicle.hasPassedStopLine(),
+                vehicle.getEmergencyType()
         );
     }
 }

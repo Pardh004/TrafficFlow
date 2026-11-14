@@ -161,8 +161,9 @@ public class ModelVerificationRunner {
             lane.update(1.0, SignalColor.RED, 15.0 + i + 1);
         }
 
-        // v1 rear bumper = 150.0 - 4.5 = 145.5. v2 stops at 145.5 - 2.5 = 143.0.
-        assertEquals(143.0, v2.getPosition(), 0.001, "Trailing vehicle must maintain safe bumper gap");
+        // v1 rear bumper = 150.0 - 4.5 = 145.5. Desired gap = 10 * 0.8 = 8.0 m,
+        // so v2 stops at 145.5 - 8.0 = 137.5.
+        assertEquals(137.5, v2.getPosition(), 0.001, "Trailing vehicle must maintain the desired following gap");
         assertTrue(v2.isStopped(), "v2 must be stopped behind v1");
         assertEquals(2, lane.getQueueLength(), "Both vehicles must be in queue");
     }

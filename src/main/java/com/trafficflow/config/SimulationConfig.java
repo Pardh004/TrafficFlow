@@ -16,7 +16,10 @@ public class SimulationConfig {
     public static final double DEFAULT_DURATION = 300.0;       // 5 minutes in simulation seconds
     public static final double DEFAULT_TIME_STEP = 0.1;         // 100 milliseconds internal physics step
     public static final double DEFAULT_CRUISING_SPEED = 10.0;   // 10.0 m/s = 36 km/h
-    public static final double DEFAULT_SAFE_GAP = 2.5;          // 2.5 meters bumper-to-bumper buffer
+    public static final double DEFAULT_MINIMUM_GAP = 3.0;       // 3.0 meters absolute bumper buffer
+    public static final double DEFAULT_TIME_HEADWAY = 0.8;      // 0.8 seconds desired following headway
+    public static final double DEFAULT_MAXIMUM_SPACING = 10.0;  // 10.0 meters preferred spacing ceiling
+    public static final double DEFAULT_SAFE_GAP = DEFAULT_MINIMUM_GAP;
     public static final long DEFAULT_SEED = 42L;
 
     private final double simulationDuration;
@@ -24,14 +27,42 @@ public class SimulationConfig {
     private final Map<Direction, Double> arrivalRates; // In vehicles per minute per direction
     private final long randomSeed;
     private final double cruisingSpeed;
-    private final double safeGap;
+    private final double minimumGap;
+    private final double timeHeadway;
+    private final double maximumSpacing;
+    private final SignalTimingConfig signalTiming;
 
     public SimulationConfig(double simulationDuration,
                             double timeStep,
                             Map<Direction, Double> arrivalRates,
                             long randomSeed,
                             double cruisingSpeed,
-                            double safeGap) {
+                            double minimumGap) {
+        this(simulationDuration, timeStep, arrivalRates, randomSeed, cruisingSpeed,
+                minimumGap, DEFAULT_TIME_HEADWAY, DEFAULT_MAXIMUM_SPACING);
+    }
+
+    public SimulationConfig(double simulationDuration,
+                            double timeStep,
+                            Map<Direction, Double> arrivalRates,
+                            long randomSeed,
+                            double cruisingSpeed,
+                            double minimumGap,
+                            double timeHeadway,
+                            double maximumSpacing) {
+        this(simulationDuration, timeStep, arrivalRates, randomSeed, cruisingSpeed,
+                minimumGap, timeHeadway, maximumSpacing, SignalTimingConfig.defaults());
+    }
+
+    public SimulationConfig(double simulationDuration,
+                            double timeStep,
+                            Map<Direction, Double> arrivalRates,
+                            long randomSeed,
+                            double cruisingSpeed,
+                            double minimumGap,
+                            double timeHeadway,
+                            double maximumSpacing,
+                            SignalTimingConfig signalTiming) {
         if (!Double.isFinite(simulationDuration) || simulationDuration <= 0.0) {
             throw new IllegalArgumentException("Simulation duration must be positive and finite: " + simulationDuration);
         }
@@ -44,8 +75,14 @@ public class SimulationConfig {
         if (!Double.isFinite(cruisingSpeed) || cruisingSpeed <= 0.0) {
             throw new IllegalArgumentException("Cruising speed must be positive and finite: " + cruisingSpeed);
         }
-        if (!Double.isFinite(safeGap) || safeGap < 0.0) {
-            throw new IllegalArgumentException("Safe gap cannot be negative or non-finite: " + safeGap);
+        if (!Double.isFinite(minimumGap) || minimumGap < 0.0) {
+            throw new IllegalArgumentException("Minimum gap cannot be negative or non-finite: " + minimumGap);
+        }
+        if (!Double.isFinite(timeHeadway) || timeHeadway < 0.0) {
+            throw new IllegalArgumentException("Time headway cannot be negative or non-finite: " + timeHeadway);
+        }
+        if (!Double.isFinite(maximumSpacing) || maximumSpacing <= 0.0) {
+            throw new IllegalArgumentException("Maximum spacing must be positive and finite: " + maximumSpacing);
         }
 
         Objects.requireNonNull(arrivalRates, "Arrival rates map cannot be null");
@@ -66,21 +103,26 @@ public class SimulationConfig {
         this.arrivalRates = Collections.unmodifiableMap(rates);
         this.randomSeed = randomSeed;
         this.cruisingSpeed = cruisingSpeed;
-        this.safeGap = safeGap;
+        this.minimumGap = minimumGap;
+        this.timeHeadway = timeHeadway;
+        this.maximumSpacing = maximumSpacing;
+        this.signalTiming = Objects.requireNonNull(signalTiming, "SignalTimingConfig cannot be null");
     }
 
     /**
      * Helper constructor with uniform arrival rate on all directions.
      */
     public SimulationConfig(double simulationDuration, double timeStep, double uniformRatePerMinute, long randomSeed) {
-        this(simulationDuration, timeStep, createUniformRates(uniformRatePerMinute), randomSeed, DEFAULT_CRUISING_SPEED, DEFAULT_SAFE_GAP);
+        this(simulationDuration, timeStep, createUniformRates(uniformRatePerMinute), randomSeed,
+                DEFAULT_CRUISING_SPEED, DEFAULT_MINIMUM_GAP, DEFAULT_TIME_HEADWAY, DEFAULT_MAXIMUM_SPACING);
     }
 
     /**
      * Default configuration.
      */
     public SimulationConfig() {
-        this(DEFAULT_DURATION, DEFAULT_TIME_STEP, createUniformRates(12.0), DEFAULT_SEED, DEFAULT_CRUISING_SPEED, DEFAULT_SAFE_GAP);
+        this(DEFAULT_DURATION, DEFAULT_TIME_STEP, createUniformRates(12.0), DEFAULT_SEED,
+                DEFAULT_CRUISING_SPEED, DEFAULT_MINIMUM_GAP, DEFAULT_TIME_HEADWAY, DEFAULT_MAXIMUM_SPACING);
     }
 
     public static Map<Direction, Double> createUniformRates(double ratePerMinute) {
@@ -116,7 +158,23 @@ public class SimulationConfig {
     }
 
     public double getSafeGap() {
-        return safeGap;
+        return minimumGap;
+    }
+
+    public double getMinimumGap() {
+        return minimumGap;
+    }
+
+    public double getTimeHeadway() {
+        return timeHeadway;
+    }
+
+    public double getMaximumSpacing() {
+        return maximumSpacing;
+    }
+
+    public SignalTimingConfig getSignalTiming() {
+        return signalTiming;
     }
 
     public static Builder builder() {
@@ -129,7 +187,10 @@ public class SimulationConfig {
         private final Map<Direction, Double> arrivalRates = new EnumMap<>(Direction.class);
         private long seed = DEFAULT_SEED;
         private double cruisingSpeed = DEFAULT_CRUISING_SPEED;
-        private double safeGap = DEFAULT_SAFE_GAP;
+        private double minimumGap = DEFAULT_MINIMUM_GAP;
+        private double timeHeadway = DEFAULT_TIME_HEADWAY;
+        private double maximumSpacing = DEFAULT_MAXIMUM_SPACING;
+        private SignalTimingConfig signalTiming = SignalTimingConfig.defaults();
 
         public Builder() {
             for (Direction dir : Direction.values()) {
@@ -167,13 +228,34 @@ public class SimulationConfig {
             return this;
         }
 
-        public Builder safeGap(double safeGap) {
-            this.safeGap = safeGap;
+        public Builder safeGap(double minimumGap) {
+            this.minimumGap = minimumGap;
+            return this;
+        }
+
+        public Builder minimumGap(double minimumGap) {
+            this.minimumGap = minimumGap;
+            return this;
+        }
+
+        public Builder timeHeadway(double timeHeadway) {
+            this.timeHeadway = timeHeadway;
+            return this;
+        }
+
+        public Builder maximumSpacing(double maximumSpacing) {
+            this.maximumSpacing = maximumSpacing;
+            return this;
+        }
+
+        public Builder signalTiming(SignalTimingConfig signalTiming) {
+            this.signalTiming = signalTiming;
             return this;
         }
 
         public SimulationConfig build() {
-            return new SimulationConfig(duration, timeStep, arrivalRates, seed, cruisingSpeed, safeGap);
+            return new SimulationConfig(duration, timeStep, arrivalRates, seed, cruisingSpeed,
+                    minimumGap, timeHeadway, maximumSpacing, signalTiming);
         }
     }
 }

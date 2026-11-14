@@ -19,6 +19,8 @@ public class FixedTimeController implements SignalController {
     private final double nsGreenDuration;
     private final double ewGreenDuration;
     private final PhaseTransitionState transitionState;
+    private final SignalOverride override = new SignalOverride();
+    private boolean autoAdvance = true;
 
     /**
      * Constructs a FixedTimeController with custom interval durations.
@@ -55,6 +57,18 @@ public class FixedTimeController implements SignalController {
     public void update(double deltaSeconds, Intersection intersection) {
         Objects.requireNonNull(intersection, "Intersection cannot be null");
         if (deltaSeconds <= 0) {
+            return;
+        }
+
+        // Manual/emergency override or manual hold bypasses the cyclic schedule
+        // but still uses the safe transition state machine.
+        if (override.isActive() || !autoAdvance) {
+            transitionState.update(deltaSeconds);
+            if (override.isActive()) {
+                override.drive(transitionState, deltaSeconds, intersection);
+            } else {
+                intersection.setPhase(transitionState.getCurrentPhase());
+            }
             return;
         }
 
@@ -114,11 +128,95 @@ public class FixedTimeController implements SignalController {
     @Override
     public void reset() {
         transitionState.reset(TrafficPhase.NS_GREEN);
+        override.cancel();
+        autoAdvance = true;
     }
 
     @Override
     public String getName() {
         return "Fixed-Time Controller";
+    }
+
+    @Override
+    public double getRemainingGreenTime() {
+        TrafficPhase phase = transitionState.getCurrentPhase();
+        if (!phase.isGreen()) {
+            return 0.0;
+        }
+        if (override.isActive() && override.isHolding()) {
+            return Math.max(0.0, override.getRemainingGreen());
+        }
+        double green = greenDurationFor(phase);
+        return Math.max(0.0, green - transitionState.getTimeInCurrentPhase());
+    }
+
+    @Override
+    public double getRemainingYellowTime() {
+        if (!transitionState.getCurrentPhase().isYellow()) {
+            return 0.0;
+        }
+        return Math.max(0.0, transitionState.getYellowDuration() - transitionState.getTimeInCurrentPhase());
+    }
+
+    @Override
+    public double getExpectedGreenIn(Direction direction) {
+        Objects.requireNonNull(direction, "Direction cannot be null");
+        TrafficPhase current = transitionState.getCurrentPhase();
+        double timeInPhase = transitionState.getTimeInCurrentPhase();
+        double yellow = transitionState.getYellowDuration();
+        double allRed = transitionState.getAllRedDuration();
+
+        if (!transitionState.isInTransition()) {
+            if (current.getSignal(direction) == SignalColor.GREEN) {
+                return 0.0;
+            }
+            double activeRemaining = Math.max(0.0, greenDurationFor(current) - timeInPhase);
+            return activeRemaining + yellow + allRed;
+        }
+
+        TrafficPhase targetGreen = transitionState.getTargetGreenPhase();
+        double timeToNextGreen;
+        if (current.isYellow()) {
+            timeToNextGreen = Math.max(0.0, yellow - timeInPhase) + allRed;
+        } else if (current.isAllRed()) {
+            timeToNextGreen = Math.max(0.0, allRed - timeInPhase);
+        } else {
+            timeToNextGreen = 0.0;
+        }
+
+        if (targetGreen == null || targetGreen.getSignal(direction) == SignalColor.GREEN) {
+            return timeToNextGreen;
+        }
+        return timeToNextGreen + greenDurationFor(targetGreen) + yellow + allRed;
+    }
+
+    private double greenDurationFor(TrafficPhase phase) {
+        return (phase == TrafficPhase.NS_GREEN) ? nsGreenDuration : ewGreenDuration;
+    }
+
+    @Override
+    public void setAutoAdvance(boolean enabled) {
+        this.autoAdvance = enabled;
+    }
+
+    @Override
+    public boolean isAutoAdvanceEnabled() {
+        return autoAdvance;
+    }
+
+    @Override
+    public boolean requestGreenPriority(TrafficPhase targetGreen, double greenDurationSec) {
+        return override.request(targetGreen, greenDurationSec);
+    }
+
+    @Override
+    public void cancelGreenPriority() {
+        override.cancel();
+    }
+
+    @Override
+    public boolean isGreenPriorityActive() {
+        return override.isActive();
     }
 
     public double getNsGreenDuration() {

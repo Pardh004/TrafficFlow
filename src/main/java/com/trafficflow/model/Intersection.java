@@ -118,6 +118,64 @@ public class Intersection {
     }
 
     /**
+     * Counts moving vehicles still approaching the stop line for a given approach.
+     */
+    public int getApproachingVehicleCount(Direction direction) {
+        return approaches.get(direction).getApproachingVehicleCount();
+    }
+
+    /**
+     * Average waiting time of stopped vehicles for a given approach.
+     */
+    public double getAverageWaitTime(Direction direction) {
+        return approaches.get(direction).getAverageWaitTime();
+    }
+
+    /**
+     * Combined queue length served by a corridor.
+     *
+     * @param northSouth true for the North-South corridor, false for East-West
+     */
+    public int getCorridorQueue(boolean northSouth) {
+        return northSouth
+                ? getQueueLength(Direction.NORTH) + getQueueLength(Direction.SOUTH)
+                : getQueueLength(Direction.EAST) + getQueueLength(Direction.WEST);
+    }
+
+    /**
+     * Combined approaching (moving, not-yet-crossed) vehicle count for a corridor.
+     *
+     * @param northSouth true for the North-South corridor, false for East-West
+     */
+    public int getCorridorApproaching(boolean northSouth) {
+        return northSouth
+                ? getApproachingVehicleCount(Direction.NORTH) + getApproachingVehicleCount(Direction.SOUTH)
+                : getApproachingVehicleCount(Direction.EAST) + getApproachingVehicleCount(Direction.WEST);
+    }
+
+    /**
+     * Longest waiting time observed anywhere on a corridor.
+     *
+     * @param northSouth true for the North-South corridor, false for East-West
+     */
+    public double getCorridorMaxWait(boolean northSouth) {
+        return northSouth
+                ? Math.max(getMaxWaitTime(Direction.NORTH), getMaxWaitTime(Direction.SOUTH))
+                : Math.max(getMaxWaitTime(Direction.EAST), getMaxWaitTime(Direction.WEST));
+    }
+
+    /**
+     * Average waiting time across all stopped vehicles on a corridor.
+     *
+     * @param northSouth true for the North-South corridor, false for East-West
+     */
+    public double getCorridorAverageWait(boolean northSouth) {
+        return northSouth
+                ? (getAverageWaitTime(Direction.NORTH) + getAverageWaitTime(Direction.SOUTH)) / 2.0
+                : (getAverageWaitTime(Direction.EAST) + getAverageWaitTime(Direction.WEST)) / 2.0;
+    }
+
+    /**
      * Retrieves the total count of active vehicles currently present in all 4 approaches.
      */
     public int getTotalActiveVehicles() {
@@ -148,6 +206,71 @@ public class Intersection {
             all.addAll(lane.getClearedVehicles());
         }
         return all;
+    }
+
+    /**
+     * Collects all active emergency vehicles currently on any approach.
+     */
+    public List<Vehicle> getEmergencyVehicles() {
+        List<Vehicle> emergency = new ArrayList<>();
+        for (ApproachLane lane : approaches.values()) {
+            for (Vehicle v : lane.getVehicles()) {
+                if (v.isEmergency()) {
+                    emergency.add(v);
+                }
+            }
+        }
+        return emergency;
+    }
+
+    /**
+     * Counts emergency vehicles that still need to cross (not yet past the stop
+     * line) on a corridor.
+     *
+     * @param northSouth true for the North-South corridor, false for East-West
+     */
+    public int getEmergencyUpstreamCount(boolean northSouth) {
+        int count = 0;
+        for (Direction dir : corridorDirections(northSouth)) {
+            for (Vehicle v : approaches.get(dir).getVehicles()) {
+                if (v.isEmergency() && !v.hasPassedStopLine()) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /**
+     * @param northSouth true for the North-South corridor, false for East-West
+     * @return true if an emergency vehicle on the corridor still needs green
+     */
+    public boolean hasEmergencyUpstream(boolean northSouth) {
+        return getEmergencyUpstreamCount(northSouth) > 0;
+    }
+
+    /**
+     * Finds the upstream emergency vehicle closest to the stop line across all
+     * approaches, or null if none are waiting.
+     */
+    public Vehicle getNearestEmergencyVehicle() {
+        Vehicle nearest = null;
+        double bestPosition = Double.NEGATIVE_INFINITY;
+        for (ApproachLane lane : approaches.values()) {
+            for (Vehicle v : lane.getVehicles()) {
+                if (v.isEmergency() && !v.hasPassedStopLine() && v.getPosition() > bestPosition) {
+                    bestPosition = v.getPosition();
+                    nearest = v;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    private static Direction[] corridorDirections(boolean northSouth) {
+        return northSouth
+                ? new Direction[]{Direction.NORTH, Direction.SOUTH}
+                : new Direction[]{Direction.EAST, Direction.WEST};
     }
 
     /**

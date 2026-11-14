@@ -20,7 +20,10 @@ public class SimulationConfigTest {
         assertEquals(0.1, config.getTimeStep());
         assertEquals(42L, config.getRandomSeed());
         assertEquals(10.0, config.getCruisingSpeed());
-        assertEquals(2.5, config.getSafeGap());
+        assertEquals(3.0, config.getMinimumGap());
+        assertEquals(3.0, config.getSafeGap());
+        assertEquals(0.8, config.getTimeHeadway());
+        assertEquals(10.0, config.getMaximumSpacing());
 
         for (Direction dir : Direction.values()) {
             assertEquals(12.0, config.getArrivalRate(dir));
@@ -35,7 +38,9 @@ public class SimulationConfigTest {
                 .timeStep(0.05)
                 .seed(999L)
                 .cruisingSpeed(12.5)
-                .safeGap(3.0)
+                .minimumGap(3.0)
+                .timeHeadway(1.0)
+                .maximumSpacing(15.0)
                 .arrivalRate(Direction.NORTH, 25.0)
                 .arrivalRate(Direction.SOUTH, 20.0)
                 .arrivalRate(Direction.EAST, 10.0)
@@ -46,7 +51,10 @@ public class SimulationConfigTest {
         assertEquals(0.05, config.getTimeStep());
         assertEquals(999L, config.getRandomSeed());
         assertEquals(12.5, config.getCruisingSpeed());
+        assertEquals(3.0, config.getMinimumGap());
         assertEquals(3.0, config.getSafeGap());
+        assertEquals(1.0, config.getTimeHeadway());
+        assertEquals(15.0, config.getMaximumSpacing());
         assertEquals(25.0, config.getArrivalRate(Direction.NORTH));
         assertEquals(20.0, config.getArrivalRate(Direction.SOUTH));
         assertEquals(10.0, config.getArrivalRate(Direction.EAST));

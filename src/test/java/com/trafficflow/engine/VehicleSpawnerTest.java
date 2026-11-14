@@ -83,16 +83,34 @@ public class VehicleSpawnerTest {
         Intersection intersection1 = new Intersection();
         Intersection intersection2 = new Intersection();
 
+        List<String> arrivalsRun1 = new ArrayList<>();
+        List<String> arrivalsRun2 = new ArrayList<>();
+
         double dt = 0.5;
         for (double t = 0; t < 60.0; t += dt) {
             spawner1.step(dt, t, intersection1);
             spawner2.step(dt, t, intersection2);
+
+            for (Direction dir : Direction.values()) {
+                for (Vehicle v : intersection1.getApproach(dir).getVehicles()) {
+                    if (v.getSpawnTime() == t) {
+                        arrivalsRun1.add(v.getId() + ":" + v.getOrigin() + ":" + t);
+                    }
+                }
+                for (Vehicle v : intersection2.getApproach(dir).getVehicles()) {
+                    if (v.getSpawnTime() == t) {
+                        arrivalsRun2.add(v.getId() + ":" + v.getOrigin() + ":" + t);
+                    }
+                }
+            }
+
             intersection1.update(dt, t);
             intersection2.update(dt, t);
         }
 
-        assertNotEquals(spawner1.getTotalVehiclesGenerated(), spawner2.getTotalVehiclesGenerated(),
-                "Different seeds must generate different vehicle counts over time");
+        assertFalse(arrivalsRun1.isEmpty());
+        assertNotEquals(arrivalsRun1, arrivalsRun2,
+                "Different seeds must generate different arrival sequences over time");
     }
 
     @Test

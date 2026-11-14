@@ -1,8 +1,10 @@
 package com.trafficflow.config;
 
 import com.trafficflow.model.Direction;
+import com.trafficflow.model.EmergencyVehicleType;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,7 +43,31 @@ public enum ScenarioPreset {
      * Varied stochastic traffic with irregular distribution across approaches.
      * Rate: 22 veh/min North, 10 veh/min South, 18 veh/min East, 8 veh/min West.
      */
-    RANDOM_TRAFFIC("Random Asymmetric Traffic", "Irregular demand distribution across all approaches (8-22 veh/min)", 22.0, 10.0, 18.0, 8.0);
+    RANDOM_TRAFFIC("Random Asymmetric Traffic", "Irregular demand distribution across all approaches (8-22 veh/min)", 22.0, 10.0, 18.0, 8.0),
+
+    /**
+     * Everyday moderate flow, the default starting scenario.
+     * Rate: 12 vehicles/min on all approaches.
+     */
+    NORMAL_TRAFFIC("Normal Traffic", "Moderate everyday flow across all four approaches (12 veh/min each)", 12.0, 12.0, 12.0, 12.0),
+
+    /**
+     * Strongly uneven demand to exercise fairness and starvation safeguards.
+     * Rate: 28 veh/min North, 6 veh/min South, 18 veh/min East, 4 veh/min West.
+     */
+    UNEVEN_TRAFFIC_DISTRIBUTION("Uneven Traffic Distribution", "Highly uneven demand to test fairness (4-28 veh/min)", 28.0, 6.0, 18.0, 4.0),
+
+    /**
+     * Moderate flow with scheduled emergency vehicle injections from multiple approaches.
+     * Rate: 18 veh/min North, 16 veh/min South, 14 veh/min East, 12 veh/min West.
+     */
+    EMERGENCY_VEHICLE("Emergency Vehicle Scenario", "Moderate traffic with scheduled emergency vehicles from all approaches", 18.0, 16.0, 14.0, 12.0),
+
+    /**
+     * Placeholder preset for an operator-defined custom distribution.
+     * Use {@link TrafficScenario#custom(String, Map)} for custom rates.
+     */
+    CUSTOM("Custom Traffic Scenario", "Operator-defined custom traffic distribution", 12.0, 12.0, 12.0, 12.0);
 
     private final String displayName;
     private final String description;
@@ -94,5 +120,29 @@ public enum ScenarioPreset {
      */
     public SimulationConfig toConfig() {
         return toConfig(SimulationConfig.DEFAULT_SEED);
+    }
+
+    /**
+     * Returns scheduled emergency-vehicle injections for this scenario.
+     * Only the emergency scenario schedules events; all others return an empty list.
+     * The schedule is deterministic and independent of the random seed.
+     */
+    public List<EmergencyEvent> getEmergencyEvents() {
+        if (this != EMERGENCY_VEHICLE) {
+            return List.of();
+        }
+        return List.of(
+                new EmergencyEvent(15.0, Direction.NORTH, EmergencyVehicleType.AMBULANCE),
+                new EmergencyEvent(40.0, Direction.EAST, EmergencyVehicleType.FIRE_TRUCK),
+                new EmergencyEvent(65.0, Direction.WEST, EmergencyVehicleType.POLICE),
+                new EmergencyEvent(90.0, Direction.SOUTH, EmergencyVehicleType.AMBULANCE)
+        );
+    }
+
+    /**
+     * @return true if this preset schedules emergency vehicles
+     */
+    public boolean hasEmergencyEvents() {
+        return this == EMERGENCY_VEHICLE;
     }
 }

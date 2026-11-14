@@ -1,11 +1,17 @@
 package com.trafficflow.engine;
 
+import com.trafficflow.analytics.TrafficAnalytics;
 import com.trafficflow.config.SimulationConfig;
 import com.trafficflow.controller.SignalController;
+import com.trafficflow.model.ApproachLane;
+import com.trafficflow.model.DemandLevel;
 import com.trafficflow.model.Direction;
+import com.trafficflow.model.EmergencyStatus;
 import com.trafficflow.model.Intersection;
 import com.trafficflow.model.SignalColor;
+import com.trafficflow.model.SignalStatus;
 import com.trafficflow.model.SimulationSnapshot;
+import com.trafficflow.model.TrafficSnapshot;
 import com.trafficflow.model.Vehicle;
 import com.trafficflow.model.VehicleSnapshot;
 
@@ -38,6 +44,7 @@ public class SimulationEngine {
     private final SimulationConfig config;
     private final Intersection intersection;
     private final VehicleSpawner spawner;
+    private final TrafficAnalytics analytics = new TrafficAnalytics();
     private SignalController controller;
 
     private double currentSimTime = 0.0;
@@ -65,10 +72,33 @@ public class SimulationEngine {
     }
 
     /**
-     * Convenience constructor creating a standard 4-way intersection.
+     * Convenience constructor creating a standard 4-way intersection whose
+     * car-following parameters are derived from the simulation configuration.
      */
     public SimulationEngine(SimulationConfig config, SignalController controller) {
-        this(config, new Intersection(), controller);
+        this(config, createIntersection(config), controller);
+    }
+
+    private static Intersection createIntersection(SimulationConfig config) {
+        Objects.requireNonNull(config, "SimulationConfig cannot be null");
+        return new Intersection(
+                createApproachLane(Direction.NORTH, config),
+                createApproachLane(Direction.SOUTH, config),
+                createApproachLane(Direction.EAST, config),
+                createApproachLane(Direction.WEST, config)
+        );
+    }
+
+    private static ApproachLane createApproachLane(Direction direction, SimulationConfig config) {
+        return new ApproachLane(
+                direction,
+                ApproachLane.DEFAULT_LANE_LENGTH,
+                ApproachLane.DEFAULT_STOP_LINE_POSITION,
+                config.getMinimumGap(),
+                config.getTimeHeadway(),
+                config.getMaximumSpacing(),
+                config.getCruisingSpeed()
+        );
     }
 
     /**
@@ -109,6 +139,7 @@ public class SimulationEngine {
         intersection.clear();
         controller.reset();
         spawner.reset();
+        analytics.reset();
         intersection.setPhase(controller.getCurrentPhase());
     }
 
@@ -220,6 +251,89 @@ public class SimulationEngine {
     }
 
     /**
+     * Creates an enriched, immutable snapshot that augments the raw simulation
+     * snapshot with per-direction signal countdowns and demand classifications.
+     * This is the snapshot the UI should render; all countdown values originate
+     * from the controller and are captured in the same tick as the simulation
+     * state, so they cannot drift.
+     *
+     * @return immutable TrafficSnapshot
+     */
+    public TrafficSnapshot createTrafficSnapshot() {
+        SimulationSnapshot base = createSnapshot();
+        return createTrafficSnapshot(base, "Adaptive", EmergencyStatus.inactive());
+    }
+
+    /**
+     * Creates an enriched snapshot tagged with an explicit operating-mode label.
+     *
+     * @param operatingMode human-readable operating mode (e.g. "ADAPTIVE", "FIXED-TIME", "MANUAL")
+     * @return immutable TrafficSnapshot
+     */
+    public TrafficSnapshot createTrafficSnapshot(String operatingMode) {
+        return createTrafficSnapshot(createSnapshot(), operatingMode, EmergencyStatus.inactive());
+    }
+
+    /**
+     * Creates an enriched snapshot with operating mode and emergency status.
+     *
+     * @param operatingMode  human-readable operating mode
+     * @param emergencyStatus current emergency-priority status
+     * @return immutable TrafficSnapshot
+     */
+    public TrafficSnapshot createTrafficSnapshot(String operatingMode, EmergencyStatus emergencyStatus) {
+        return createTrafficSnapshot(createSnapshot(), operatingMode, emergencyStatus);
+    }
+
+    private TrafficSnapshot createTrafficSnapshot(SimulationSnapshot base,
+                                                  String operatingMode,
+                                                  EmergencyStatus emergencyStatus) {
+        Map<Direction, SignalStatus> statuses = new EnumMap<>(Direction.class);
+        for (Direction dir : Direction.values()) {
+            SignalColor color = intersection.getSignal(dir);
+            int queue = intersection.getQueueLength(dir);
+            int approaching = intersection.getApproachingVehicleCount(dir);
+            double maxWait = intersection.getMaxWaitTime(dir);
+            double averageWait = intersection.getAverageWaitTime(dir);
+            DemandLevel level = DemandLevel.classify(queue, approaching, maxWait);
+
+            double remainingGreen = (color == SignalColor.GREEN) ? controller.getRemainingGreenTime() : 0.0;
+            double remainingYellow = (color == SignalColor.YELLOW) ? controller.getRemainingYellowTime() : 0.0;
+            double expectedGreenIn = (color == SignalColor.GREEN) ? 0.0 : controller.getExpectedGreenIn(dir);
+
+            statuses.put(dir, new SignalStatus(
+                    dir,
+                    intersection.getCurrentPhase(),
+                    color,
+                    remainingGreen,
+                    remainingYellow,
+                    expectedGreenIn,
+                    controller.isInTransition(),
+                    queue,
+                    approaching,
+                    averageWait,
+                    maxWait,
+                    level));
+        }
+
+        return TrafficSnapshot.builder(base)
+                .signalStatuses(statuses)
+                .operatingMode(operatingMode)
+                .emergencyStatus(emergencyStatus)
+                .analytics(analytics.snapshot(currentSimTime, intersection,
+                        spawner.getTotalVehiclesGenerated()))
+                .build();
+    }
+
+    /**
+     * Returns the analytics engine maintained by this simulation. Analytics are
+     * sampled on a fixed simulation-time interval, not on every render frame.
+     */
+    public TrafficAnalytics getAnalytics() {
+        return analytics;
+    }
+
+    /**
      * Calculates the average wait time of all vehicles that have cleared the intersection.
      */
     public double getAverageWaitTimeProcessed() {
@@ -262,6 +376,19 @@ public class SimulationEngine {
 
     public SignalController getController() {
         return controller;
+    }
+
+    /**
+     * Injects an emergency vehicle into the specified approach at the current
+     * simulation time. Intended for operator-driven and scenario-driven emergency
+     * events.
+     *
+     * @param direction approach to inject into
+     * @param type      emergency vehicle type
+     * @return the injected vehicle, or null if the approach entrance was blocked
+     */
+    public Vehicle spawnEmergencyVehicle(Direction direction, com.trafficflow.model.EmergencyVehicleType type) {
+        return spawner.spawnEmergencyVehicle(direction, type, currentSimTime, intersection);
     }
 
     /**

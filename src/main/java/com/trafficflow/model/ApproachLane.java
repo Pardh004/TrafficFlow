@@ -15,10 +15,19 @@ import java.util.Objects;
  */
 public class ApproachLane {
 
+    public static final double DEFAULT_LANE_LENGTH = 200.0;
+    public static final double DEFAULT_STOP_LINE_POSITION = 150.0;
+    public static final double DEFAULT_MINIMUM_GAP = 3.0;
+    public static final double DEFAULT_TIME_HEADWAY = 0.8;
+    public static final double DEFAULT_MAXIMUM_SPACING = 10.0;
+    public static final double DEFAULT_CRUISING_SPEED = 10.0;
+
     private final Direction direction;
-    private final double laneLength;           // Total length in meters (e.g., 200m)
+    private final double laneLength;            // Total length in meters (e.g., 200m)
     private final double stopLinePosition;      // Stop line distance from entrance (e.g., 150m)
-    private final double safeGap;               // Minimum bumper-to-bumper buffer (e.g., 2.5m)
+    private final double minimumGap;            // Minimum bumper-to-bumper buffer (e.g., 3.0m)
+    private final double timeHeadway;           // Desired following time headway in seconds (e.g., 0.8s)
+    private final double maximumSpacing;        // Preferred upper bound on following gap (e.g., 10m)
     private final double defaultCruisingSpeed;  // Standard speed in m/s (e.g., 10.0 m/s = 36 km/h)
 
     // Vehicles ordered from front (closest to/beyond stop line) to back (nearest to spawn)
@@ -26,41 +35,77 @@ public class ApproachLane {
     private final List<Vehicle> clearedVehicles = new ArrayList<>();
 
     /**
-     * Constructs an approach lane with custom geometry.
+     * Constructs an approach lane with full car-following parameters and custom geometry.
      *
      * @param direction            compass direction of approach
      * @param laneLength           total road length in meters
      * @param stopLinePosition     distance from start to the stop line in meters
-     * @param safeGap              minimum buffer between vehicles in meters
+     * @param minimumGap           absolute minimum bumper-to-bumper gap in meters
+     * @param timeHeadway          desired following time headway in seconds
+     * @param maximumSpacing       preferred upper bound on the following gap in meters
      * @param defaultCruisingSpeed standard travel speed in m/s
      */
     public ApproachLane(Direction direction,
                         double laneLength,
                         double stopLinePosition,
-                        double safeGap,
+                        double minimumGap,
+                        double timeHeadway,
+                        double maximumSpacing,
                         double defaultCruisingSpeed) {
-        if (stopLinePosition <= 0 || stopLinePosition >= laneLength) {
+        if (!Double.isFinite(laneLength) || laneLength <= 0) {
+            throw new IllegalArgumentException("Lane length must be positive and finite");
+        }
+        if (!Double.isFinite(stopLinePosition) || stopLinePosition <= 0 || stopLinePosition >= laneLength) {
             throw new IllegalArgumentException("Stop line must be strictly between 0 and laneLength");
         }
-        if (safeGap < 0) {
-            throw new IllegalArgumentException("Safe gap cannot be negative");
+        if (!Double.isFinite(minimumGap) || minimumGap < 0) {
+            throw new IllegalArgumentException("Minimum gap cannot be negative");
         }
-        if (defaultCruisingSpeed <= 0) {
+        if (!Double.isFinite(timeHeadway) || timeHeadway < 0) {
+            throw new IllegalArgumentException("Time headway cannot be negative");
+        }
+        if (!Double.isFinite(maximumSpacing) || maximumSpacing <= 0) {
+            throw new IllegalArgumentException("Maximum spacing must be positive and finite");
+        }
+        if (!Double.isFinite(defaultCruisingSpeed) || defaultCruisingSpeed <= 0) {
             throw new IllegalArgumentException("Cruising speed must be positive");
         }
         this.direction = Objects.requireNonNull(direction, "Direction cannot be null");
         this.laneLength = laneLength;
         this.stopLinePosition = stopLinePosition;
-        this.safeGap = safeGap;
+        this.minimumGap = minimumGap;
+        this.timeHeadway = timeHeadway;
+        this.maximumSpacing = maximumSpacing;
         this.defaultCruisingSpeed = defaultCruisingSpeed;
     }
 
     /**
-     * Convenience constructor with default city street dimensions:
-     * 200m total road, stop line at 150m, 2.5m safe gap, 10.0 m/s (~36 km/h) cruising speed.
+     * Constructs an approach lane with custom geometry and default following parameters.
+     *
+     * @param direction            compass direction of approach
+     * @param laneLength           total road length in meters
+     * @param stopLinePosition     distance from start to the stop line in meters
+     * @param minimumGap           minimum buffer between vehicles in meters
+     * @param defaultCruisingSpeed standard travel speed in m/s
+     */
+    public ApproachLane(Direction direction,
+                        double laneLength,
+                        double stopLinePosition,
+                        double minimumGap,
+                        double defaultCruisingSpeed) {
+        this(direction, laneLength, stopLinePosition, minimumGap,
+                DEFAULT_TIME_HEADWAY, DEFAULT_MAXIMUM_SPACING, defaultCruisingSpeed);
+    }
+
+    /**
+     * Convenience constructor with default city street dimensions and following parameters:
+     * 200m total road, stop line at 150m, 3m minimum gap, 0.8s headway,
+     * 10m preferred spacing, 10.0 m/s (~36 km/h) cruising speed.
      */
     public ApproachLane(Direction direction) {
-        this(direction, 200.0, 150.0, 2.5, 10.0);
+        this(direction, DEFAULT_LANE_LENGTH, DEFAULT_STOP_LINE_POSITION,
+                DEFAULT_MINIMUM_GAP, DEFAULT_TIME_HEADWAY, DEFAULT_MAXIMUM_SPACING,
+                DEFAULT_CRUISING_SPEED);
     }
 
     /**
@@ -74,7 +119,21 @@ public class ApproachLane {
         }
         Vehicle lastVehicle = vehicles.get(vehicles.size() - 1);
         double rearBumper = lastVehicle.getPosition() - lastVehicle.getLength();
-        return rearBumper >= safeGap;
+        return rearBumper >= desiredFollowingGap(defaultCruisingSpeed);
+    }
+
+    /**
+     * Computes the desired bumper-to-bumper gap for a vehicle following at the given speed.
+     * The gap grows with speed through the configured time headway and is bounded below
+     * by the absolute minimum safety gap and above by the preferred maximum spacing.
+     *
+     * @param followingSpeed speed of the following vehicle in m/s
+     * @return desired gap in meters
+     */
+    double desiredFollowingGap(double followingSpeed) {
+        double safeDistance = Math.max(minimumGap, followingSpeed * timeHeadway);
+        double preferredLimit = Math.max(maximumSpacing, minimumGap);
+        return Math.max(minimumGap, Math.min(safeDistance, preferredLimit));
     }
 
     /**
@@ -115,58 +174,66 @@ public class ApproachLane {
             return;
         }
 
+        double followingGap = desiredFollowingGap(defaultCruisingSpeed);
+        double stoppingTolerance = 1e-4;
+
         // Process vehicles from front to back to maintain safe following distances
         for (int i = 0; i < vehicles.size(); i++) {
             Vehicle current = vehicles.get(i);
 
-            // Determine maximum position allowed for this vehicle
+            // Determine the maximum position allowed for this vehicle and whether
+            // the binding constraint is the vehicle ahead or a fixed boundary.
             double maxAllowedPosition;
+            boolean constrainedByLeader = false;
 
             if (i == 0) {
                 // Lead vehicle: constrained only by the stop line when signal is not green
-                if (!current.hasPassedStopLine()) {
-                    if (currentSignal.mustStop() || currentSignal.isCaution()) {
-                        maxAllowedPosition = stopLinePosition;
-                    } else {
-                        // Green: proceed through intersection
-                        maxAllowedPosition = laneLength + 100.0;
-                    }
+                if (!current.hasPassedStopLine()
+                        && (currentSignal.mustStop() || currentSignal.isCaution())) {
+                    maxAllowedPosition = stopLinePosition;
                 } else {
-                    // Already entered intersection: free to clear
                     maxAllowedPosition = laneLength + 100.0;
                 }
             } else {
-                // Trailing vehicle: constrained by the vehicle immediately ahead
+                // Trailing vehicle: constrained by the vehicle immediately ahead.
+                // The leader's physical length is already accounted for by measuring
+                // from its rear bumper, then adding the desired following gap.
                 Vehicle leader = vehicles.get(i - 1);
                 double leaderRearBumper = leader.getPosition() - leader.getLength();
-                double followerMaxAhead = leaderRearBumper - safeGap;
+                double followerMaxAhead = leaderRearBumper - followingGap;
 
-                if (!current.hasPassedStopLine() && (currentSignal.mustStop() || currentSignal.isCaution())) {
-                    // Also bounded by stop line if light is red/yellow
-                    maxAllowedPosition = Math.min(stopLinePosition, followerMaxAhead);
+                if (!current.hasPassedStopLine()
+                        && (currentSignal.mustStop() || currentSignal.isCaution())
+                        && stopLinePosition <= followerMaxAhead) {
+                    // The stop line is the nearer constraint under red/yellow.
+                    maxAllowedPosition = stopLinePosition;
                 } else {
                     maxAllowedPosition = followerMaxAhead;
+                    constrainedByLeader = true;
                 }
             }
 
-            // Update movement or stopped state
+            // Update movement or stopped state. Movement is capped so a vehicle never
+            // jumps past its allowed boundary or the vehicle ahead.
             double distanceToMax = maxAllowedPosition - current.getPosition();
+            double constrainedSpeed = constrainedByLeader ? vehicles.get(i - 1).getSpeed() : 0.0;
 
-            if (distanceToMax <= 0.001) {
-                // Already obstructed / stationary: remain stopped and accumulate wait time
-                current.setSpeed(0.0);
-                current.step(deltaSeconds);
-            } else {
-                double stepDistance = defaultCruisingSpeed * deltaSeconds;
-                if (stepDistance >= distanceToMax) {
-                    // Reached boundary during this interval: vehicle halts at boundary;
-                    // waiting time begins accumulating on the subsequent stationary tick
-                    current.setPosition(maxAllowedPosition);
-                    current.setSpeed(0.0);
-                } else {
-                    // Unimpeded forward movement
-                    current.setSpeed(defaultCruisingSpeed);
+            if (distanceToMax <= stoppingTolerance) {
+                // Already at the boundary: match the leader so a moving platoon is not
+                // falsely treated as stopped, and only waiting vehicles accumulate time.
+                current.setSpeed(constrainedSpeed);
+                if (current.isStopped()) {
                     current.step(deltaSeconds);
+                }
+            } else {
+                double stepDistance = Math.min(defaultCruisingSpeed * deltaSeconds, distanceToMax);
+                current.setPosition(current.getPosition() + stepDistance);
+                if (stepDistance >= distanceToMax - stoppingTolerance) {
+                    // Reached the boundary this tick; inherit the leader's speed when
+                    // following, otherwise the vehicle has arrived at a fixed boundary.
+                    current.setSpeed(constrainedSpeed);
+                } else {
+                    current.setSpeed(stepDistance / deltaSeconds);
                 }
             }
 
@@ -221,6 +288,55 @@ public class ApproachLane {
     }
 
     /**
+     * Counts vehicles that are moving toward the stop line and have not yet
+     * crossed it. Together with {@link #getQueueLength()} this captures the full
+     * upstream demand of an approach, not just vehicles already stopped.
+     *
+     * @return number of approaching (moving, not-yet-crossed) vehicles
+     */
+    public int getApproachingVehicleCount() {
+        int count = 0;
+        for (Vehicle v : vehicles) {
+            if (!v.hasPassedStopLine() && !v.isStopped()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Average waiting time of vehicles currently stopped in the queue.
+     *
+     * @return average wait in seconds, or 0.0 if no vehicles are waiting
+     */
+    public double getAverageWaitTime() {
+        double sum = 0.0;
+        int count = 0;
+        for (Vehicle v : vehicles) {
+            if (!v.hasPassedStopLine() && v.isStopped()) {
+                sum += v.getWaitTime();
+                count++;
+            }
+        }
+        return count == 0 ? 0.0 : sum / count;
+    }
+
+    /**
+     * Counts all vehicles (moving or stopped) that have not yet crossed the stop line.
+     *
+     * @return upstream vehicle demand
+     */
+    public int getUpstreamVehicleCount() {
+        int count = 0;
+        for (Vehicle v : vehicles) {
+            if (!v.hasPassedStopLine()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
      * Returns an unmodifiable view of active vehicles on this lane.
      */
     public List<Vehicle> getVehicles() {
@@ -262,7 +378,23 @@ public class ApproachLane {
     }
 
     public double getSafeGap() {
-        return safeGap;
+        return minimumGap;
+    }
+
+    public double getMinimumGap() {
+        return minimumGap;
+    }
+
+    public double getTimeHeadway() {
+        return timeHeadway;
+    }
+
+    public double getMaximumSpacing() {
+        return maximumSpacing;
+    }
+
+    public double getDesiredFollowingGap() {
+        return desiredFollowingGap(defaultCruisingSpeed);
     }
 
     public double getDefaultCruisingSpeed() {

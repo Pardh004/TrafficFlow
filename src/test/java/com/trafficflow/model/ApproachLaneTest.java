@@ -75,8 +75,9 @@ public class ApproachLaneTest {
         }
 
         // v1 front = 150.0. v1 rear bumper = 150.0 - 4.5 = 145.5.
-        // v2 front must stop at rear bumper - safeGap (2.5) = 145.5 - 2.5 = 143.0.
-        assertEquals(143.0, v2.getPosition(), 0.001, "Trailing vehicle must maintain safe bumper gap");
+        // Desired gap = max(minGap 2.5, cruiseSpeed 10 * headway 0.8) = 8.0 m,
+        // so v2 front must stop at 145.5 - 8.0 = 137.5.
+        assertEquals(137.5, v2.getPosition(), 0.001, "Trailing vehicle must maintain the desired following gap");
         assertTrue(v2.isStopped());
         assertEquals(2, lane.getQueueLength(), "Both vehicles must be counted in queue");
     }

@@ -2,6 +2,7 @@ package com.trafficflow.engine;
 
 import com.trafficflow.config.SimulationConfig;
 import com.trafficflow.model.Direction;
+import com.trafficflow.model.EmergencyVehicleType;
 import com.trafficflow.model.Intersection;
 import com.trafficflow.model.Vehicle;
 
@@ -142,6 +143,41 @@ public class VehicleSpawner {
         }
 
         return spawnedThisStep;
+    }
+
+    /**
+     * Injects an emergency vehicle into the specified approach at the current
+     * simulation time. The emergency vehicle uses its type-specific length.
+     * Determinism of ordinary traffic is unaffected because this does not consume
+     * random numbers.
+     *
+     * @param direction     approach to spawn into
+     * @param type          emergency vehicle type
+     * @param currentSimTime current simulation timestamp
+     * @param intersection  target intersection
+     * @return the spawned vehicle, or null if the entrance was blocked
+     */
+    public Vehicle spawnEmergencyVehicle(Direction direction,
+                                         EmergencyVehicleType type,
+                                         double currentSimTime,
+                                         Intersection intersection) {
+        Objects.requireNonNull(direction, "Direction cannot be null");
+        Objects.requireNonNull(type, "EmergencyVehicleType cannot be null");
+        Objects.requireNonNull(intersection, "Intersection cannot be null");
+
+        var lane = intersection.getApproach(direction);
+        if (!lane.canSpawnVehicle()) {
+            totalSpawnsBlocked++;
+            return null;
+        }
+        Vehicle vehicle = new Vehicle(nextVehicleId++, direction, currentSimTime,
+                cruisingSpeed, type.getLengthMeters(), type);
+        if (lane.tryAddVehicle(vehicle)) {
+            totalVehiclesGenerated++;
+            return vehicle;
+        }
+        totalSpawnsBlocked++;
+        return null;
     }
 
     /**

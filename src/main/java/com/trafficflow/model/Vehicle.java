@@ -13,6 +13,7 @@ public class Vehicle {
     private final Direction origin;
     private final double spawnTime; // In simulation seconds
     private final double length;    // Vehicle length in meters (e.g., 4.5m)
+    private final EmergencyVehicleType emergencyType; // null for ordinary vehicles
 
     private double position;        // Position in meters from the approach start (0.0) toward the intersection
     private double speed;           // Current speed in meters per second
@@ -30,6 +31,21 @@ public class Vehicle {
      * @param length      vehicle length in meters
      */
     public Vehicle(int id, Direction origin, double spawnTime, double targetSpeed, double length) {
+        this(id, origin, spawnTime, targetSpeed, length, null);
+    }
+
+    /**
+     * Constructs a vehicle, optionally marked as an emergency vehicle.
+     *
+     * @param id            unique vehicle identifier
+     * @param origin        direction of origin
+     * @param spawnTime     simulation time when created
+     * @param targetSpeed   initial cruising speed in m/s
+     * @param length        vehicle length in meters
+     * @param emergencyType emergency vehicle type, or null for an ordinary vehicle
+     */
+    public Vehicle(int id, Direction origin, double spawnTime, double targetSpeed,
+                   double length, EmergencyVehicleType emergencyType) {
         if (targetSpeed < 0) {
             throw new IllegalArgumentException("Target speed cannot be negative");
         }
@@ -40,6 +56,7 @@ public class Vehicle {
         this.origin = Objects.requireNonNull(origin, "Origin direction cannot be null");
         this.spawnTime = spawnTime;
         this.length = length;
+        this.emergencyType = emergencyType;
         this.position = 0.0;
         this.speed = targetSpeed;
         this.waitTime = 0.0;
@@ -96,6 +113,20 @@ public class Vehicle {
 
     public double getLength() {
         return length;
+    }
+
+    /**
+     * @return the emergency vehicle type, or null for an ordinary vehicle
+     */
+    public EmergencyVehicleType getEmergencyType() {
+        return emergencyType;
+    }
+
+    /**
+     * @return true if this vehicle is an emergency vehicle
+     */
+    public boolean isEmergency() {
+        return emergencyType != null;
     }
 
     public double getPosition() {
