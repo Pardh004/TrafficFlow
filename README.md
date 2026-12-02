@@ -606,18 +606,9 @@ Test coverage includes configuration validation, vehicle and lane invariants, ph
 
 ## 18. Screenshots
 
-No screenshot image files are currently bundled with the repository, so no screenshot references are included here.
+<img width="870" height="524" alt="image" src="https://github.com/user-attachments/assets/0572f610-626c-4730-986d-5d3b629042fc" />
+<img width="870" height="518" alt="image" src="https://github.com/user-attachments/assets/4632e285-762c-473f-8acb-e5e04d218991" />
 
-To capture your own:
-
-1. Launch the application with `mvn javafx:run`.
-2. Start a simulation and let it run briefly.
-3. Capture the main window, then save images under a `docs/screenshots/` directory.
-4. Reference them from this section once the files exist.
-
-Suggested captures: the main intersection view, the Analytics tab, the Operator tab, and a completed Comparison report.
-
----
 
 ## 19. Future Enhancements
 
