@@ -6,6 +6,12 @@ A JavaFX desktop application that simulates a four-way signalised intersection a
 > TrafficFlow is an educational traffic simulation and visualisation project. It is **not** a validated real-world traffic controller, is not calibrated against field data, and must not be used to make traffic-engineering or road-safety decisions. All performance figures shown by the application are outcomes of this simplified model.
 
 ---
+Project Report 
+[TrafficFlow Project Report.pdf](https://github.com/user-attachments/files/35755179/TrafficFlow.Project.Report.pdf)
+Presentation
+[TrafficFlow_Presentation.pptx](https://github.com/user-attachments/files/35755184/TrafficFlow_Presentation.pptx)
+
+
 
 ## Table of Contents
 
