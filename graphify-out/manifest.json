@@ -1,0 +1,230 @@
+{
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\TrafficFlow_Phase4_Step3\\src\\main\\java\\com\\trafficflow\\ui\\IntersectionView.java": {
+    "mtime": 1794141166.9617312,
+    "seen": 1794208856.5506864,
+    "ast_hash": "224d2d8f164d3e9733fcc45870eebc59",
+    "semantic_hash": "224d2d8f164d3e9733fcc45870eebc59"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\pom.xml": {
+    "mtime": 1794082666.0334485,
+    "seen": 1794208856.5507157,
+    "ast_hash": "4147182fc3bc667ca81d3bfe1bb86496",
+    "semantic_hash": "4147182fc3bc667ca81d3bfe1bb86496"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\run.ps1": {
+    "mtime": 1794082181.0995,
+    "seen": 1794208856.5507224,
+    "ast_hash": "ba9492d2dbd605439ba2201eebfa3663",
+    "semantic_hash": "ba9492d2dbd605439ba2201eebfa3663"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\TrafficFlowApp.java": {
+    "mtime": 1794081733.423756,
+    "seen": 1794208856.5507264,
+    "ast_hash": "936a3cb126207b94a5ebe13c3b545e4c",
+    "semantic_hash": "936a3cb126207b94a5ebe13c3b545e4c"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\config\\ScenarioPreset.java": {
+    "mtime": 1794079728.4085174,
+    "seen": 1794208856.5507298,
+    "ast_hash": "03c013d75afbf1fa694863b0832b91bb",
+    "semantic_hash": "03c013d75afbf1fa694863b0832b91bb"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\config\\SimulationConfig.java": {
+    "mtime": 1794079714.1966114,
+    "seen": 1794208856.5507324,
+    "ast_hash": "ce78406ba7084a7a8955e02587f895ac",
+    "semantic_hash": "ce78406ba7084a7a8955e02587f895ac"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\controller\\AdaptiveController.java": {
+    "mtime": 1794079462.8088398,
+    "seen": 1794208856.5507348,
+    "ast_hash": "055ebd50e6b7312509d97065fe049a13",
+    "semantic_hash": "055ebd50e6b7312509d97065fe049a13"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\controller\\FixedTimeController.java": {
+    "mtime": 1794078696.9693527,
+    "seen": 1794208856.5507371,
+    "ast_hash": "da47530b51e31abe36f3489bdc35b3a1",
+    "semantic_hash": "da47530b51e31abe36f3489bdc35b3a1"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\controller\\PhaseTransitionState.java": {
+    "mtime": 1794078504.3317902,
+    "seen": 1794208856.5507398,
+    "ast_hash": "4b47b76e0653756c157405955cb91bef",
+    "semantic_hash": "4b47b76e0653756c157405955cb91bef"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\controller\\SignalController.java": {
+    "mtime": 1794078483.381034,
+    "seen": 1794208856.550742,
+    "ast_hash": "6ca0437e72a244963b1b2faf7566be1f",
+    "semantic_hash": "6ca0437e72a244963b1b2faf7566be1f"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\engine\\SimulationEngine.java": {
+    "mtime": 1794081137.2147758,
+    "seen": 1794208856.5507448,
+    "ast_hash": "f3153005b1ee5f65c9c63a58739ff546",
+    "semantic_hash": "f3153005b1ee5f65c9c63a58739ff546"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\engine\\VehicleSpawner.java": {
+    "mtime": 1794081116.3277805,
+    "seen": 1794208856.5507476,
+    "ast_hash": "0bbd97e5dbc87f7f592771c43cac2156",
+    "semantic_hash": "0bbd97e5dbc87f7f592771c43cac2156"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\ApproachLane.java": {
+    "mtime": 1794079796.7063417,
+    "seen": 1794208856.5507503,
+    "ast_hash": "7052b6f970e63159640413b45d14a617",
+    "semantic_hash": "7052b6f970e63159640413b45d14a617"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\Direction.java": {
+    "mtime": 1793740660.0706482,
+    "seen": 1794208856.5507524,
+    "ast_hash": "490e4754e4f127b1927bd765209d20e6",
+    "semantic_hash": "490e4754e4f127b1927bd765209d20e6"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\Intersection.java": {
+    "mtime": 1794079809.132979,
+    "seen": 1794208856.5507548,
+    "ast_hash": "3fd709c72e35ebdfe23d4b16da272706",
+    "semantic_hash": "3fd709c72e35ebdfe23d4b16da272706"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\SignalColor.java": {
+    "mtime": 1793740666.6393466,
+    "seen": 1794208856.550757,
+    "ast_hash": "4d692d4855b29edbc5719ed7e34422c0",
+    "semantic_hash": "4d692d4855b29edbc5719ed7e34422c0"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\SimulationSnapshot.java": {
+    "mtime": 1794081095.664962,
+    "seen": 1794208856.550759,
+    "ast_hash": "f668dcd0d0a6325ba65c233964ed6256",
+    "semantic_hash": "f668dcd0d0a6325ba65c233964ed6256"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\TrafficPhase.java": {
+    "mtime": 1793740676.689245,
+    "seen": 1794208856.5507615,
+    "ast_hash": "e9c250ddd72c165f4fa5ccd45b32f184",
+    "semantic_hash": "e9c250ddd72c165f4fa5ccd45b32f184"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\Vehicle.java": {
+    "mtime": 1793740690.2488425,
+    "seen": 1794208856.5507638,
+    "ast_hash": "6603aa7580feec515a17ecd52077234f",
+    "semantic_hash": "6603aa7580feec515a17ecd52077234f"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\model\\VehicleSnapshot.java": {
+    "mtime": 1794079736.4150417,
+    "seen": 1794208856.5507658,
+    "ast_hash": "3a327ef943eb8f9e61a120c0ff2d9c07",
+    "semantic_hash": "3a327ef943eb8f9e61a120c0ff2d9c07"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\ui\\IntersectionView.java": {
+    "mtime": 1794141621.273994,
+    "seen": 1794208856.5507681,
+    "ast_hash": "42760b6b993bab70f952e2020362dfcf",
+    "semantic_hash": "42760b6b993bab70f952e2020362dfcf"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\ui\\MainView.java": {
+    "mtime": 1794081671.1793132,
+    "seen": 1794208856.5507703,
+    "ast_hash": "651f689b1ccb70ff8daf3e60368122f4",
+    "semantic_hash": "651f689b1ccb70ff8daf3e60368122f4"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\ui\\SignalView.java": {
+    "mtime": 1794081605.562676,
+    "seen": 1794208856.550773,
+    "ast_hash": "18f724ac7820cdda8c861f60926ac7a4",
+    "semantic_hash": "18f724ac7820cdda8c861f60926ac7a4"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\main\\java\\com\\trafficflow\\ui\\TrafficFlowApplication.java": {
+    "mtime": 1794139580.5561273,
+    "seen": 1794208856.5507753,
+    "ast_hash": "c15c4480ced5d4a352db056ebb9c2f9a",
+    "semantic_hash": "c15c4480ced5d4a352db056ebb9c2f9a"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\config\\SimulationConfigTest.java": {
+    "mtime": 1794079831.6950593,
+    "seen": 1794208856.5507777,
+    "ast_hash": "32c759aadf354e55631b955824d017da",
+    "semantic_hash": "32c759aadf354e55631b955824d017da"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\controller\\AdaptiveControllerTest.java": {
+    "mtime": 1794079481.064667,
+    "seen": 1794208856.5507798,
+    "ast_hash": "53815d487112f13b1fb51e7e8824740d",
+    "semantic_hash": "53815d487112f13b1fb51e7e8824740d"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\controller\\FixedTimeControllerTest.java": {
+    "mtime": 1794078578.7072387,
+    "seen": 1794208856.5507822,
+    "ast_hash": "fa12be6fa002977d7528de58aa0ed96d",
+    "semantic_hash": "fa12be6fa002977d7528de58aa0ed96d"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\controller\\PhaseTransitionStateTest.java": {
+    "mtime": 1794078566.42463,
+    "seen": 1794208856.5507846,
+    "ast_hash": "5bc6ccd3d5366e9f9dc6a094e23ebe6b",
+    "semantic_hash": "5bc6ccd3d5366e9f9dc6a094e23ebe6b"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\engine\\SimulationEngineTest.java": {
+    "mtime": 1794081208.228576,
+    "seen": 1794208856.5507867,
+    "ast_hash": "09f72de6eb20af09401db12d5e47cd85",
+    "semantic_hash": "09f72de6eb20af09401db12d5e47cd85"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\engine\\VehicleSpawnerTest.java": {
+    "mtime": 1794081176.9413583,
+    "seen": 1794208856.5507889,
+    "ast_hash": "a6ab457c46efcf45a6d6ebcbfb4e9e82",
+    "semantic_hash": "a6ab457c46efcf45a6d6ebcbfb4e9e82"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\model\\ApproachLaneTest.java": {
+    "mtime": 1793740773.2963014,
+    "seen": 1794208856.550791,
+    "ast_hash": "41eb452754f2dc82403ea1a57e3e11d5",
+    "semantic_hash": "41eb452754f2dc82403ea1a57e3e11d5"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\model\\IntersectionTest.java": {
+    "mtime": 1793740783.083034,
+    "seen": 1794208856.5507932,
+    "ast_hash": "bddc81d7039ebb2d1c80b78e519e32f2",
+    "semantic_hash": "bddc81d7039ebb2d1c80b78e519e32f2"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\model\\ModelVerificationRunner.java": {
+    "mtime": 1793740839.0971584,
+    "seen": 1794208856.5507956,
+    "ast_hash": "9c9dedce66e9f58e59d18131d38cf576",
+    "semantic_hash": "9c9dedce66e9f58e59d18131d38cf576"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\model\\SimulationSnapshotTest.java": {
+    "mtime": 1794081152.608231,
+    "seen": 1794208856.550798,
+    "ast_hash": "9dac14fc368548ce3537d5efe5fd684e",
+    "semantic_hash": "9dac14fc368548ce3537d5efe5fd684e"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\model\\TrafficPhaseTest.java": {
+    "mtime": 1793740748.7385921,
+    "seen": 1794208856.5508003,
+    "ast_hash": "c0d6dda85d82f087334d00d6b2d03976",
+    "semantic_hash": "c0d6dda85d82f087334d00d6b2d03976"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\src\\test\\java\\com\\trafficflow\\model\\VehicleTest.java": {
+    "mtime": 1793740758.0772164,
+    "seen": 1794208856.5508034,
+    "ast_hash": "e3529f6dfcdda007dee0a11ccbff9d25",
+    "semantic_hash": "e3529f6dfcdda007dee0a11ccbff9d25"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\.commandcode\\taste\\taste.md": {
+    "mtime": 1794207806.1346924,
+    "seen": 1794208856.5508056,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "C:\\Users\\pardh\\Downloads\\Trafficflow\\README.txt": {
+    "mtime": 1794141615.4784427,
+    "seen": 1794208856.5508096,
+    "ast_hash": "f00a66db8e38185821a659741fd84f4a",
+    "semantic_hash": "f00a66db8e38185821a659741fd84f4a"
+  }
+}
